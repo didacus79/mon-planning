@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mon Planning Hebdomadaire</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f7f7f5;
+    --bg-tertiary: #f0ede8;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-tertiary: #9e9e9a;
+    --border-light: rgba(0,0,0,0.1);
+    --border-mid: rgba(0,0,0,0.18);
+    --border-strong: rgba(0,0,0,0.28);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --cat-work-bg: #E6F1FB; --cat-work-text: #0C447C;
+    --cat-perso-bg: #EAF3DE; --cat-perso-text: #27500A;
+    --cat-sante-bg: #FBEAF0; --cat-sante-text: #72243E;
+    --cat-autre-bg: #F1EFE8; --cat-autre-text: #444441;
+    --prio-high-bg: #FCEBEB; --prio-high-text: #A32D2D; --prio-high-border: #F09595;
+    --prio-med-bg:  #FAEEDA; --prio-med-text:  #633806; --prio-med-border: #EF9F27;
+    --prio-low-bg:  #EAF3DE; --prio-low-text:  #27500A; --prio-low-border: #97C459;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #272725;
+      --bg-tertiary: #2f2f2d;
+      --text-primary: #f0ede8;
+      --text-secondary: #9e9e9a;
+      --text-tertiary: #6b6b67;
+      --border-light: rgba(255,255,255,0.08);
+      --border-mid: rgba(255,255,255,0.14);
+      --border-strong: rgba(255,255,255,0.22);
+      --cat-work-bg: #0c2a40; --cat-work-text: #85B7EB;
+      --cat-perso-bg: #1a2e0a; --cat-perso-text: #97C459;
+      --cat-sante-bg: #2e0d1a; --cat-sante-text: #ED93B1;
+      --cat-autre-bg: #242422; --cat-autre-text: #B4B2A9;
+    }
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  .app-wrapper {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .app-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+  .left-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .week-nav { display: flex; align-items: center; gap: 6px; }
+  .week-nav button, .btn-today {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-md);
+    padding: 6px 11px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-primary);
+    font-family: var(--font);
+    transition: background 0.12s;
+  }
+  .week-nav button:hover, .btn-today:hover { background: var(--bg-secondary); }
+  .week-label {
+    font-size: 14px; font-weight: 500;
+    color: var(--text-primary);
+    min-width: 172px; text-align: center;
+  }
+
+  .view-toggle {
+    display: flex;
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg-primary);
+  }
+  .view-btn {
+    background: none; border: none;
+    padding: 6px 13px; font-size: 12px;
+    cursor: pointer; color: var(--text-secondary);
+    font-family: var(--font); transition: all 0.12s;
+  }
+  .view-btn.active { background: var(--text-primary); color: var(--bg-primary); }
+
+  .add-btn {
+    background: var(--text-primary); color: var(--bg-primary);
+    border: none; border-radius: var(--radius-md);
+    padding: 8px 16px; cursor: pointer;
+    font-size: 13px; font-weight: 500;
+    font-family: var(--font); transition: opacity 0.12s;
+  }
+  .add-btn:hover { opacity: 0.82; }
+
+  /* ── CALENDAR ── */
+  .calendar-wrap {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: 52px repeat(7, minmax(0,1fr));
+  }
+
+  .col-header {
+    padding: 9px 4px; text-align: center;
+    border-bottom: 0.5px solid var(--border-light);
+    border-right: 0.5px solid var(--border-light);
+    background: var(--bg-secondary);
+  }
+  .col-header:last-child { border-right: none; }
+  .col-header .dn { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .col-header .dd { font-size: 16px; font-weight: 500; color: var(--text-primary); margin-top: 2px; }
+  .col-header.today .dd {
+    background: var(--text-primary); color: var(--bg-primary);
+    border-radius: 50%; width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 2px auto 0; font-size: 13px;
+  }
+  .time-corner {
+    background: var(--bg-secondary);
+    border-bottom: 0.5px solid var(--border-light);
+    border-right: 0.5px solid var(--border-light);
+  }
+  .time-slot {
+    height: 52px;
+    border-bottom: 0.5px solid var(--border-light);
+    border-right: 0.5px solid var(--border-light);
+    background: var(--bg-secondary);
+    font-size: 10px; color: var(--text-tertiary);
+    padding: 3px 5px; display: flex;
+    align-items: flex-start; justify-content: flex-end;
+  }
+  .time-slot:last-of-type { border-bottom: none; }
+  .day-cell {
+    height: 52px;
+    border-bottom: 0.5px solid var(--border-light);
+    border-right: 0.5px solid var(--border-light);
+    position: relative; cursor: pointer;
+    transition: background 0.1s;
+  }
+  .day-cell:last-child { border-right: none; }
+  .day-cell:last-of-type { border-bottom: none; }
+  .day-cell:hover { background: var(--bg-secondary); }
+
+  .task-chip {
+    position: absolute; left: 2px; right: 2px;
+    border-radius: 3px; padding: 1px 5px;
+    font-size: 10px; font-weight: 500;
+    cursor: pointer; overflow: hidden;
+    white-space: nowrap; text-overflow: ellipsis;
+    z-index: 2; border: none; border-left: 3px solid transparent;
+    text-align: left; display: flex; align-items: center; gap: 3px;
+    transition: opacity 0.13s; font-family: var(--font);
+  }
+  .task-chip:hover { opacity: 0.78; }
+  .task-chip.done { opacity: 0.38; text-decoration: line-through; }
+  .cat-travail { background: var(--cat-work-bg); color: var(--cat-work-text); }
+  .cat-perso   { background: var(--cat-perso-bg); color: var(--cat-perso-text); }
+  .cat-sante   { background: var(--cat-sante-bg); color: var(--cat-sante-text); }
+  .cat-autre   { background: var(--cat-autre-bg); color: var(--cat-autre-text); }
+
+  .reminder-dot {
+    width: 5px; height: 5px;
+    background: #E24B4A; border-radius: 50%;
+    display: inline-block; flex-shrink: 0;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    margin-top: 14px; padding: 0 2px;
+  }
+  .leg-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); }
+  .leg-bar { width: 12px; height: 12px; border-radius: 3px; }
+  .leg-sep { width: 1px; height: 12px; background: var(--border-light); align-self: center; }
+
+  /* ── LIST VIEW ── */
+  .list-filters {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .filter-btn {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border-mid);
+    border-radius: 20px; padding: 5px 12px;
+    font-size: 11px; cursor: pointer;
+    color: var(--text-secondary); font-family: var(--font);
+    transition: all 0.12s;
+  }
+  .filter-btn.active {
+    background: var(--text-primary);
+    color: var(--bg-primary);
+    border-color: var(--text-primary);
+  }
+
+  .list-view {
+    border: 0.5px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--bg-primary);
+  }
+  .list-day-group { border-bottom: 0.5px solid var(--border-light); }
+  .list-day-group:last-child { border-bottom: none; }
+  .list-day-header {
+    padding: 8px 16px;
+    background: var(--bg-secondary);
+    font-size: 12px; font-weight: 500;
+    color: var(--text-secondary);
+    display: flex; align-items: center; gap: 8px;
+    text-transform: capitalize;
+  }
+  .list-day-header.today-hdr { color: var(--text-primary); }
+  .today-badge {
+    font-size: 10px;
+    background: var(--text-primary); color: var(--bg-primary);
+    border-radius: 10px; padding: 1px 8px;
+  }
+  .list-task {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 16px;
+    border-top: 0.5px solid var(--border-light);
+    cursor: pointer; transition: background 0.1s;
+  }
+  .list-task:hover { background: var(--bg-secondary); }
+  .list-task.done .task-title { text-decoration: line-through; opacity: 0.4; }
+
+  .check-box {
+    width: 17px; height: 17px; border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    flex-shrink: 0; display: flex; align-items: center;
+    justify-content: center; cursor: pointer;
+    transition: all 0.14s; background: none;
+  }
+  .check-box.checked { background: var(--text-primary); border-color: var(--text-primary); }
+  .check-box.checked::after {
+    content: '';
+    width: 8px; height: 5px;
+    border-left: 1.5px solid var(--bg-primary);
+    border-bottom: 1.5px solid var(--bg-primary);
+    transform: rotate(-45deg) translateY(-1px);
+    display: block;
+  }
+  .task-title { font-size: 13px; color: var(--text-primary); flex: 1; }
+  .task-note { font-size: 11px; color: var(--text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-meta { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .task-time { font-size: 11px; color: var(--text-secondary); }
+  .cat-pill {
+    font-size: 10px; font-weight: 500;
+    padding: 2px 8px; border-radius: 10px;
+  }
+  .prio-badge {
+    font-size: 10px; font-weight: 500;
+    padding: 2px 8px; border-radius: 10px;
+    border: 1px solid;
+  }
+  .prio-haute-badge { background: var(--prio-high-bg); color: var(--prio-high-text); border-color: var(--prio-high-border); }
+  .prio-moyenne-badge { background: var(--prio-med-bg); color: var(--prio-med-text); border-color: var(--prio-med-border); }
+  .prio-basse-badge { background: var(--prio-low-bg); color: var(--prio-low-text); border-color: var(--prio-low-border); }
+  .empty-day { padding: 9px 16px; font-size: 12px; color: var(--text-tertiary); border-top: 0.5px solid var(--border-light); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.38);
+    display: flex; align-items: center;
+    justify-content: center; z-index: 100;
+  }
+  .modal {
+    background: var(--bg-primary);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border-mid);
+    padding: 1.5rem; width: 360px;
+    max-width: 95vw; max-height: 92vh;
+    overflow-y: auto;
+  }
+  .modal h2 { font-size: 16px; font-weight: 600; margin-bottom: 1.1rem; color: var(--text-primary); }
+  .form-group { margin-bottom: 13px; }
+  .form-group label { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%; border-radius: var(--radius-md);
+    border: 0.5px solid var(--border-mid);
+    padding: 8px 10px; font-size: 13px;
+    background: var(--bg-primary); color: var(--text-primary);
+    font-family: var(--font); outline: none;
+    transition: border-color 0.12s;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus { border-color: var(--border-strong); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+  .toggle {
+    width: 36px; height: 20px;
+    background: var(--border-mid);
+    border-radius: 10px; cursor: pointer;
+    position: relative; transition: background 0.2s; flex-shrink: 0;
+  }
+  .toggle.on { background: #185FA5; }
+  .toggle-knob {
+    width: 16px; height: 16px; background: white;
+    border-radius: 50%; position: absolute;
+    top: 2px; left: 2px; transition: left 0.2s;
+  }
+  .toggle.on .toggle-knob { left: 18px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 1.25rem; justify-content: flex-end; align-items: center; }
+  .btn-cancel {
+    background: none; border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-md); padding: 7px 14px;
+    font-size: 13px; cursor: pointer; color: var(--text-primary);
+    font-family: var(--font);
+  }
+  .btn-save {
+    background: var(--text-primary); color: var(--bg-primary);
+    border: none; border-radius: var(--radius-md);
+    padding: 7px 14px; font-size: 13px; font-weight: 500;
+    cursor: pointer; font-family: var(--font);
+  }
+  .btn-delete {
+    background: var(--prio-high-bg); color: var(--prio-high-text);
+    border: none; border-radius: var(--radius-md);
+    padding: 7px 14px; font-size: 13px; cursor: pointer;
+    margin-right: auto; font-family: var(--font);
+  }
+
+  /* ── NOTIFICATION ── */
+  .notif-bar {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-md);
+    padding: 10px 16px; font-size: 13px;
+    color: var(--text-primary); z-index: 200;
+    display: none; align-items: center; gap: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    max-width: 320px;
+  }
+  .notif-bar.show { display: flex; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .week-label { min-width: 120px; font-size: 12px; }
+    .app-title { font-size: 15px; }
+    .add-btn { padding: 7px 11px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <div class="topbar">
+    <div class="left-controls">
+      <span class="app-title">📅 Mon Planning</span>
+      <div class="week-nav">
+        <button onclick="changeWeek(-1)">←</button>
+        <span class="week-label" id="weekLabel"></span>
+        <button onclick="changeWeek(1)">→</button>
+        <button class="btn-today" onclick="goToday()">Auj.</button>
+      </div>
+      <div class="view-toggle">
+        <button class="view-btn active" id="btnCal" onclick="setView('cal')">Calendrier</button>
+        <button class="view-btn" id="btnList" onclick="setView('list')">Liste</button>
+      </div>
+    </div>
+    <button class="add-btn" onclick="openModal()">+ Tâche</button>
+  </div>
+
+  <div id="calView"></div>
+  <div id="listView" style="display:none"></div>
+
+  <div class="legend" id="legendArea">
+    <span class="leg-item"><span class="leg-bar" style="border-left:3px solid #E24B4A;background:var(--prio-high-bg)"></span>Haute priorité</span>
+    <span class="leg-item"><span class="leg-bar" style="border-left:3px solid #EF9F27;background:var(--prio-med-bg)"></span>Moyenne</span>
+    <span class="leg-item"><span class="leg-bar" style="border-left:3px solid #639922;background:var(--prio-low-bg)"></span>Basse</span>
+    <span class="leg-sep"></span>
+    <span class="leg-item"><span class="leg-bar" style="background:var(--cat-work-bg)"></span>Travail</span>
+    <span class="leg-item"><span class="leg-bar" style="background:var(--cat-perso-bg)"></span>Personnel</span>
+    <span class="leg-item"><span class="leg-bar" style="background:var(--cat-sante-bg)"></span>Santé</span>
+    <span class="leg-item"><span class="leg-bar" style="background:var(--cat-autre-bg)"></span>Autre</span>
+  </div>
+
+</div>
+
+<div class="notif-bar" id="notifBar">
+  <span>🔔</span><span id="notifText"></span>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+const HOURS = Array.from({length:13}, (_,i) => i+8);
+const DAYS  = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+const CAT_STYLES = {
+  travail: { cls:'cat-travail', bg:'var(--cat-work-bg)',  color:'var(--cat-work-text)',  label:'Travail'   },
+  perso:   { cls:'cat-perso',   bg:'var(--cat-perso-bg)', color:'var(--cat-perso-text)', label:'Personnel' },
+  sante:   { cls:'cat-sante',   bg:'var(--cat-sante-bg)', color:'var(--cat-sante-text)', label:'Santé'     },
+  autre:   { cls:'cat-autre',   bg:'var(--cat-autre-bg)', color:'var(--cat-autre-text)', label:'Autre'     },
+};
+const PRIO_COLORS = { haute:'#E24B4A', moyenne:'#EF9F27', basse:'#639922' };
+const PRIO_LABELS = { haute:'Haute', moyenne:'Moyenne', basse:'Basse' };
+
+let weekOffset = 0;
+let currentView = 'cal';
+let listFilter  = 'all';
+let reminderTimers = [];
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem('planningTasksV3') || '[]'); } catch(e) {}
+
+function saveTasks() {
+  try { localStorage.setItem('planningTasksV3', JSON.stringify(tasks)); } catch(e) {}
+}
+
+function pad(n) { return String(n).padStart(2,'0'); }
+
+function getMonday(offset) {
+  const d = new Date();
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  const mon = new Date(d);
+  mon.setDate(diff + offset * 7);
+  mon.setHours(0,0,0,0);
+  return mon;
+}
+
+function getWeekDays(offset) {
+  const mon = getMonday(offset);
+  return Array.from({length:7}, (_,i) => {
+    const d = new Date(mon);
+    d.setDate(mon.getDate() + i);
+    return d;
+  });
+}
+
+function fmt(d) { return d.toLocaleDateString('fr-FR', {day:'numeric', month:'short'}); }
+
+function isSameDay(d1, d2) {
+  const a = new Date(d1), b = new Date(d2);
+  return a.getDate()===b.getDate() && a.getMonth()===b.getMonth() && a.getFullYear()===b.getFullYear();
+}
+
+function setView(v) {
+  currentView = v;
+  document.getElementById('btnCal').className  = 'view-btn' + (v==='cal'  ? ' active' : '');
+  document.getElementById('btnList').className = 'view-btn' + (v==='list' ? ' active' : '');
+  document.getElementById('calView').style.display   = v==='cal'  ? 'block' : 'none';
+  document.getElementById('listView').style.display  = v==='list' ? 'block' : 'none';
+  document.getElementById('legendArea').style.display = v==='cal' ? 'flex'  : 'none';
+  v==='cal' ? buildCalendar() : buildList();
+}
+
+/* ─────────────────────── CALENDAR ─────────────────────── */
+function buildCalendar() {
+  const days  = getWeekDays(weekOffset);
+  const today = new Date(); today.setHours(0,0,0,0);
+  document.getElementById('weekLabel').textContent = fmt(days[0]) + ' – ' + fmt(days[6]);
+
+  const wrap = document.getElementById('calView');
+  wrap.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'calendar-wrap';
+  const cg = document.createElement('div');
+  cg.className = 'calendar-grid';
+  grid.appendChild(cg);
+  wrap.appendChild(grid);
+
+  // corner
+  const corner = document.createElement('div');
+  corner.className = 'time-corner col-header';
+  cg.appendChild(corner);
+
+  // headers
+  days.forEach((d,i) => {
+    const hd = document.createElement('div');
+    hd.className = 'col-header' + (isSameDay(d,today) ? ' today' : '');
+    hd.innerHTML = `<div class="dn">${DAYS[i]}</div><div class="dd">${d.getDate()}</div>`;
+    cg.appendChild(hd);
+  });
+
+  // rows
+  HOURS.forEach(h => {
+    const ts = document.createElement('div');
+    ts.className = 'time-slot';
+    ts.textContent = pad(h)+'h';
+    cg.appendChild(ts);
+
+    days.forEach(d => {
+      const cell = document.createElement('div');
+      cell.className = 'day-cell';
+      cell.onclick = e => { if(e.target===cell) openModal(d,h); };
+
+      const slotTasks = tasks
+        .filter(t => { const td=new Date(t.date); td.setHours(0,0,0,0); return isSameDay(td,d) && t.hour===h; })
+        .sort((a,b) => { const p={haute:0,moyenne:1,basse:2}; return (p[a.prio]??1)-(p[b.prio]??1); });
+
+      slotTasks.forEach((t,ti) => {
+        const cs = CAT_STYLES[t.cat] || CAT_STYLES.autre;
+        const chip = document.createElement('button');
+        chip.className = `task-chip ${cs.cls}${t.done?' done':''}`;
+        chip.style.top = (2 + ti*22) + 'px';
+        chip.style.borderLeftColor = PRIO_COLORS[t.prio] || 'transparent';
+        chip.innerHTML = (t.reminder ? '<span class="reminder-dot"></span>' : '')
+          + `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${t.title}</span>`;
+        chip.onclick = e => { e.stopPropagation(); openModal(d,h,t.id); };
+        cell.appendChild(chip);
+      });
+
+      cg.appendChild(cell);
+    });
+  });
+}
+
+/* ─────────────────────── LIST ─────────────────────── */
+function buildList() {
+  const days  = getWeekDays(weekOffset);
+  const today = new Date(); today.setHours(0,0,0,0);
+  document.getElementById('weekLabel').textContent = fmt(days[0]) + ' – ' + fmt(days[6]);
+
+  const lv = document.getElementById('listView');
+  lv.innerHTML = '';
+
+  // filters
+  const filterBar = document.createElement('div');
+  filterBar.className = 'list-filters';
+  const filters = [
+    {key:'all',    label:'Toutes'},
+    {key:'haute',  label:'🔴 Haute'},
+    {key:'moyenne',label:'🟡 Moyenne'},
+    {key:'basse',  label:'🟢 Basse'},
+    {key:'todo',   label:'À faire'},
+    {key:'done',   label:'✓ Terminées'},
+  ];
+  filters.forEach(f => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn' + (listFilter===f.key?' active':'');
+    btn.textContent = f.label;
+    btn.onclick = () => { listFilter = f.key; buildList(); };
+    filterBar.appendChild(btn);
+  });
+  lv.appendChild(filterBar);
+
+  const listWrap = document.createElement('div');
+  listWrap.className = 'list-view';
+
+  days.forEach(d => {
+    let dayTasks = tasks.filter(t => {
+      const td = new Date(t.date); td.setHours(0,0,0,0);
+      return isSameDay(td,d);
+    });
+    if(listFilter==='haute')   dayTasks = dayTasks.filter(t=>t.prio==='haute');
+    else if(listFilter==='moyenne') dayTasks = dayTasks.filter(t=>t.prio==='moyenne');
+    else if(listFilter==='basse')   dayTasks = dayTasks.filter(t=>t.prio==='basse');
+    else if(listFilter==='done')    dayTasks = dayTasks.filter(t=>t.done);
+    else if(listFilter==='todo')    dayTasks = dayTasks.filter(t=>!t.done);
+    dayTasks.sort((a,b)=>{ const p={haute:0,moyenne:1,basse:2}; return (p[a.prio]??1)-(p[b.prio]??1)||(a.hour-b.hour); });
+
+    const isT = isSameDay(d,today);
+    const group = document.createElement('div');
+    group.className = 'list-day-group';
+
+    const dayHdr = document.createElement('div');
+    dayHdr.className = 'list-day-header' + (isT?' today-hdr':'');
+    const dayName = d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+    dayHdr.innerHTML = dayName + (isT?'<span class="today-badge">Aujourd\'hui</span>':'');
+    group.appendChild(dayHdr);
+
+    if(dayTasks.length===0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-day';
+      empty.textContent = 'Aucune tâche';
+      group.appendChild(empty);
+    } else {
+      dayTasks.forEach(t => {
+        const cs = CAT_STYLES[t.cat] || CAT_STYLES.autre;
+        const pb = t.prio==='haute'?'prio-haute-badge':t.prio==='basse'?'prio-basse-badge':'prio-moyenne-badge';
+
+        const row = document.createElement('div');
+        row.className = 'list-task' + (t.done?' done':'');
+        row.onclick = () => openModal(null,null,t.id);
+
+        const chk = document.createElement('div');
+        chk.className = 'check-box' + (t.done?' checked':'');
+        chk.onclick = e => { e.stopPropagation(); toggleDone(t.id); };
+        row.appendChild(chk);
+
+        const info = document.createElement('div');
+        info.style.flex='1'; info.style.minWidth='0';
+        info.innerHTML = `<div class="task-title">${t.title}${t.reminder?'<span class="reminder-dot" style="margin-left:6px;display:inline-block;width:5px;height:5px;background:#E24B4A;border-radius:50%;vertical-align:middle"></span>':''}</div>`
+          + (t.note?`<div class="task-note">${t.note}</div>`:'');
+        row.appendChild(info);
+
+        const meta = document.createElement('div');
+        meta.className = 'task-meta';
+        meta.innerHTML = `<span class="task-time">${pad(t.hour)}h</span>`
+          + `<span class="cat-pill" style="background:${cs.bg};color:${cs.color}">${cs.label}</span>`
+          + (t.prio?`<span class="prio-badge ${pb}">${PRIO_LABELS[t.prio]}</span>`:'');
+        row.appendChild(meta);
+
+        group.appendChild(row);
+      });
+    }
+    listWrap.appendChild(group);
+  });
+
+  lv.appendChild(listWrap);
+}
+
+function toggleDone(id) {
+  const t = tasks.find(t=>t.id===id);
+  if(t) { t.done=!t.done; saveTasks(); currentView==='cal'?buildCalendar():buildList(); }
+}
+
+/* ─────────────────────── MODAL ─────────────────────── */
+function openModal(day, hour, id) {
+  const task = id ? tasks.find(t=>t.id===id) : null;
+  const defDay  = day  ? day.toISOString().split('T')[0]  : new Date().toISOString().split('T')[0];
+  const defHour = (hour!=null) ? hour : 9;
+
+  document.getElementById('modalRoot').innerHTML = `
+<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+<div class="modal">
+  <h2>${task ? 'Modifier la tâche' : 'Nouvelle tâche'}</h2>
+  <div class="form-group">
+    <label>Titre</label>
+    <input id="f-title" type="text" placeholder="Ex : Réunion équipe" value="${task?escHtml(task.title):''}" />
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label>Date</label>
+      <input id="f-date" type="date" value="${task?new Date(task.date).toISOString().split('T')[0]:defDay}" />
+    </div>
+    <div class="form-group">
+      <label>Heure</label>
+      <select id="f-hour">${HOURS.map(h=>`<option value="${h}"${(task?task.hour:defHour)===h?' selected':''}>${pad(h)}h00</option>`).join('')}</select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label>Catégorie</label>
+      <select id="f-cat">
+        <option value="travail"${(!task||task.cat==='travail')?' selected':''}>Travail</option>
+        <option value="perso"${task&&task.cat==='perso'?' selected':''}>Personnel</option>
+        <option value="sante"${task&&task.cat==='sante'?' selected':''}>Santé</option>
+        <option value="autre"${task&&task.cat==='autre'?' selected':''}>Autre</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Priorité</label>
+      <select id="f-prio">
+        <option value="moyenne"${(!task||task.prio==='moyenne')?' selected':''}>Moyenne</option>
+        <option value="haute"${task&&task.prio==='haute'?' selected':''}>⬆ Haute</option>
+        <option value="basse"${task&&task.prio==='basse'?' selected':''}>⬇ Basse</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-group">
+    <label>Note (optionnel)</label>
+    <textarea id="f-note" rows="2" placeholder="Détails, liens, infos…">${task&&task.note?escHtml(task.note):''}</textarea>
+  </div>
+  <div class="form-group">
+    <div class="toggle-row">
+      <label style="margin:0;font-size:13px;color:var(--text-primary)">Rappel 15 min avant</label>
+      <div class="toggle${task&&task.reminder?' on':''}" id="reminderToggle"
+           onclick="this.classList.toggle('on');this.querySelector('.toggle-knob').style.left=this.classList.contains('on')?'18px':'2px'">
+        <div class="toggle-knob" style="left:${task&&task.reminder?'18':'2'}px"></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-actions">
+    ${task?`<button class="btn-delete" onclick="deleteTask('${task.id}')">Supprimer</button>`:''}
+    <button class="btn-cancel" onclick="closeModal()">Annuler</button>
+    <button class="btn-save" onclick="saveTask(${task?`'${task.id}'`:'null'})">Enregistrer</button>
+  </div>
+</div>
+</div>`;
+  setTimeout(()=>{ const el=document.getElementById('f-title'); if(el) el.focus(); },60);
+}
+
+function closeModal() { document.getElementById('modalRoot').innerHTML=''; }
+
+function saveTask(editId) {
+  const titleEl = document.getElementById('f-title');
+  const title   = titleEl.value.trim();
+  if(!title) { titleEl.style.borderColor='#E24B4A'; titleEl.focus(); return; }
+
+  const dateVal = document.getElementById('f-date').value;
+  const hour    = parseInt(document.getElementById('f-hour').value);
+  const cat     = document.getElementById('f-cat').value;
+  const prio    = document.getElementById('f-prio').value;
+  const note    = document.getElementById('f-note').value.trim();
+  const reminder= document.getElementById('reminderToggle').classList.contains('on');
+  const date    = new Date(dateVal + 'T12:00:00').toISOString();
+
+  if(editId && editId!=='null') {
+    const idx = tasks.findIndex(t=>t.id===editId);
+    if(idx>=0) tasks[idx] = {...tasks[idx], title, date, hour, cat, prio, note, reminder};
+  } else {
+    tasks.push({ id: Date.now().toString(), title, date, hour, cat, prio, note, reminder, done:false });
+  }
+  saveTasks();
+  closeModal();
+  currentView==='cal' ? buildCalendar() : buildList();
+  scheduleReminders();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t=>t.id!==id);
+  saveTasks();
+  closeModal();
+  currentView==='cal' ? buildCalendar() : buildList();
+}
+
+function changeWeek(d) { weekOffset+=d; currentView==='cal'?buildCalendar():buildList(); }
+function goToday()     { weekOffset=0;  currentView==='cal'?buildCalendar():buildList(); }
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ─────────────────────── REMINDERS ─────────────────────── */
+function showNotif(msg) {
+  const bar = document.getElementById('notifBar');
+  document.getElementById('notifText').textContent = msg;
+  bar.classList.add('show');
+  setTimeout(() => bar.classList.remove('show'), 6000);
+}
+
+function scheduleReminders() {
+  reminderTimers.forEach(clearTimeout);
+  reminderTimers = [];
+  const now = new Date();
+  tasks.forEach(t => {
+    if(!t.reminder || t.done) return;
+    const tTime = new Date(t.date);
+    tTime.setHours(t.hour, 0, 0, 0);
+    const rt   = new Date(tTime.getTime() - 15*60*1000);
+    const diff = rt - now;
+    if(diff > 0 && diff < 24*3600*1000) {
+      reminderTimers.push(setTimeout(() => showNotif('Rappel : ' + t.title + ' dans 15 min'), diff));
+    }
+  });
+}
+
+/* ─────────────────────── INIT ─────────────────────── */
+buildCalendar();
+scheduleReminders();
+setInterval(scheduleReminders, 60000);
+</script>
+</body>
+</html>
